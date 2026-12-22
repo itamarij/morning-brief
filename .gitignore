@@ -1,0 +1,35 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# personal configuration — the engine is public, your show is not.
+# Anything here describes *your* listener profile or *your* hosts; the
+# committed .example files are what a cloner starts from.
+config/profile.md
+config/hosts.json
+config/voices/*.wav
+config/voices/*.mp3
+config/voices/*.m4a
+
+# Intro music is yours to supply. Nothing here ships audio whose licence this
+# repo cannot vouch for, and the renderer skips the music cleanly when absent.
+config/music/*.wav
+config/music/*.mp3
+
+# generated content and state
+data/
+ab_clips/
+
+# generated per-machine, contains absolute paths
+deploy/*.local
+
+# wrangler local state (contains account identifiers)
+deploy/.wrangler/
+
+# internal working notes: live URLs, hardware specs, personal working preferences
+HANDOFF.md

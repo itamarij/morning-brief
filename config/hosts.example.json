@@ -1,0 +1,27 @@
+{
+  "_comment": [
+    "The two hosts of your show. Exactly two — the whole format assumes a",
+    "conversation between a pair.",
+    "",
+    "id      What the script generator calls this host. A short first name works",
+    "        best; the model writes more naturally for a name than for HOST_A.",
+    "voice   Filename inside config/voices/. 8-30 seconds of clean mono speech",
+    "        is ideal. Record yourself, or use a clip you have the right to use.",
+    "persona How they talk. This is fed to the writer verbatim, so be specific",
+    "        about register, pacing, and what they push back on.",
+    "",
+    "Copy this to hosts.json and edit, or run: python cli/setup_hosts.py"
+  ],
+  "hosts": [
+    {
+      "id": "ALEX",
+      "voice": "alex_ref.wav",
+      "persona": "Warm, curious, asks the clarifying question the listener is thinking. Comfortable admitting when something is over their head."
+    },
+    {
+      "id": "SAM",
+      "voice": "sam_ref.wav",
+      "persona": "Dry and analytical. Skeptical of hype, likes clean framing, prefers precision over hedging."
+    }
+  ]
+}

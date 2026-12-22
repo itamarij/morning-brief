@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brief">
+<title>Brief</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --ink:#101720; --muted:#5d6b7d;
+    --line:#dfe5ec; --accent:#b4560b; --rec:#c0392b; --ok:#1d6349;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d1117; --card:#161f2a; --ink:#e6ebf2; --muted:#93a1b4;
+           --line:#26313f; --accent:#e8933f; --rec:#e05c4d; --ok:#5dbf95; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased;
+       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+
+  h1{font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+     color:var(--muted);margin:0 0 22px}
+  h2{font-size:1.32rem;line-height:1.25;margin:0 0 6px;letter-spacing:-.015em}
+  .date{font-size:.8rem;color:var(--muted);margin:0 0 16px;
+        font-variant-numeric:tabular-nums}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:20px;margin-bottom:16px}
+  audio{width:100%;margin:10px 0 4px}
+
+  .why{font-size:.92rem;color:var(--muted);margin:14px 0 0;
+       padding-top:14px;border-top:1px solid var(--line)}
+
+  details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+  summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted);
+          list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:" ▸";}
+  details[open] summary::after{content:" ▾";}
+  .seg{margin:14px 0 0}
+  .seg-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;
+             color:var(--accent);font-weight:600}
+  .seg-topic{font-size:.93rem;margin:3px 0 4px}
+  .seg a{color:var(--muted);font-size:.82rem;word-break:break-all;
+         text-decoration:none;border-bottom:1px solid var(--line)}
+  .seg a:hover{color:var(--accent)}
+  .verdict{display:inline-block;font-size:.66rem;text-transform:uppercase;
+           letter-spacing:.07em;padding:.14em .5em;border-radius:20px;
+           border:1px solid var(--line);color:var(--muted);margin-left:6px}
+
+  /* --- record --- */
+  .rec-wrap{text-align:center;padding:10px 0 4px}
+  #rec{width:118px;height:118px;border-radius:50%;border:none;cursor:pointer;
+       background:var(--rec);color:#fff;font-size:.82rem;font-weight:600;
+       letter-spacing:.03em;line-height:1.25;
+       transition:transform .12s, background .2s;
+       -webkit-tap-highlight-color:transparent;
+       touch-action:none;-webkit-user-select:none;user-select:none;
+       -webkit-touch-callout:none}
+  #rec[data-state="recording"]{background:var(--ink);color:var(--bg);
+       transform:scale(1.06);animation:pulse 1.6s ease-in-out infinite}
+  #rec:disabled{opacity:.45;cursor:default;animation:none}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,92,77,.5)}
+                   50%{box-shadow:0 0 0 18px rgba(224,92,77,0)}}
+  @media (prefers-reduced-motion: reduce){ #rec[data-state="recording"]{animation:none} }
+  .hint{font-size:.85rem;color:var(--muted);margin:14px 0 0;min-height:1.4em}
+  .timer{font-variant-numeric:tabular-nums;font-size:1.05rem;color:var(--muted);
+         margin-top:10px;min-height:1.4em}
+  .ok{color:var(--ok)} .err{color:var(--rec)}
+
+  /* --- review before sending --- */
+  #review{display:none;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  #review.on{display:block}
+  .review-meta{font-size:.85rem;color:var(--muted);margin:0 0 12px}
+  .btn-row{display:flex;gap:10px}
+  button.act{flex:1;padding:12px 10px;border-radius:10px;font-size:.92rem;
+             font-weight:600;cursor:pointer;border:1px solid var(--line);
+             background:transparent;color:var(--ink);
+             -webkit-tap-highlight-color:transparent}
+  button.act.send{background:var(--accent);border-color:transparent;color:#fff}
+  button.act.discard{color:var(--rec)}
+  button.act:disabled{opacity:.5;cursor:default}
+  .unsent{font-size:.78rem;color:var(--muted);margin:12px 0 0;text-align:center}
+
+  /* --- feedback list --- */
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;
+             margin:0 0 4px}
+  .list-head h3{font-size:.78rem;font-weight:600;letter-spacing:.12em;
+                text-transform:uppercase;color:var(--muted);margin:0}
+  .list-note{font-size:.72rem;color:var(--muted)}
+  .fb{display:flex;align-items:center;gap:12px;padding:12px 0;
+      border-bottom:1px solid var(--line)}
+  .fb:last-child{border-bottom:none}
+  .fb-play{width:38px;height:38px;flex:none;border-radius:50%;cursor:pointer;
+           border:1px solid var(--line);background:transparent;color:var(--ink);
+           font-size:.8rem;-webkit-tap-highlight-color:transparent}
+  .fb-main{flex:1;min-width:0}
+  .fb-when{font-size:.9rem;font-variant-numeric:tabular-nums}
+  .fb-ep{font-size:.8rem;color:var(--muted);margin-top:2px;
+         overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fb-act{flex:none;font-size:.78rem;background:transparent;border:none;
+          color:var(--rec);cursor:pointer;padding:6px}
+  .fb-chip{flex:none;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;
+           color:var(--ok);border:1px solid var(--line);border-radius:20px;
+           padding:.18em .6em;white-space:nowrap}
+  .empty{color:var(--muted);font-size:.95rem}
+  footer{margin-top:26px;font-size:.75rem;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="show">Brief</h1>
+
+  <div class="card" id="episode">
+    <p class="empty">Loading…</p>
+  </div>
+
+  <div class="card rec-wrap">
+    <button id="rec" data-state="idle" aria-label="Hold to record feedback">Hold to<br>record</button>
+    <div class="timer" id="timer"></div>
+    <p class="hint" id="hint">Press and hold. Release when you're done.</p>
+
+    <div id="review">
+      <audio id="preview" controls preload="metadata"></audio>
+      <p class="review-meta" id="review-meta"></p>
+      <div class="btn-row">
+        <button class="act discard" id="discard">Discard</button>
+        <button class="act send" id="send">Send</button>
+      </div>
+      <p class="unsent">Nothing has left your phone yet.</p>
+    </div>
+  </div>
+
+  <div class="card" id="list-card">
+    <div class="list-head">
+      <h3>Last 7 days</h3>
+      <span class="list-note">Older recordings drop off</span>
+    </div>
+    <div id="list"><p class="empty">No feedback yet.</p></div>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let cfg = { upload_url: "" };
+let currentEpisode = null;
+
+// Every string below comes from index.json, which is written from LLM-generated
+// topics and fetched page titles. Interpolating that into innerHTML unescaped
+// breaks the card on any title containing < or &, so escape it at the boundary.
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => (
+  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]
+));
+
+const KEEP_MS = 7 * 24 * 3600 * 1000;
+const MIN_MS = 1000;
+
+function fmtDur(ms){
+  const s = Math.round(ms/1000);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+}
+function fmtClock(ms){
+  const s = Math.floor(ms/1000);
+  return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+}
+function fmtWhen(iso){
+  const d = new Date(iso), now = new Date();
+  const time = d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  const sameDay = d.toDateString() === now.toDateString();
+  if(sameDay) return `Today, ${time}`;
+  return `${d.toLocaleDateString([], {month:"short", day:"numeric"})}, ${time}`;
+}
+
+// ---------- local store ----------
+// Recordings live in IndexedDB on this device, not on the Mac. The list is
+// therefore free: no manifest to publish, no extra requests to render it, and
+// playback works offline. The trade is that it is per-device — record on the
+// phone and the laptop's copy shows nothing.
+const DB_NAME = "ppp-feedback", STORE = "sent";
+let dbp = null;
+function db(){
+  if(dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => {
+      if(!r.result.objectStoreNames.contains(STORE))
+        r.result.createObjectStore(STORE, {keyPath: "key"});
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function tx(mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(STORE, mode);
+    const out = fn(t.objectStore(STORE));
+    t.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
+    t.onerror = () => rej(t.error);
+  });
+}
+const putSent  = (rec) => tx("readwrite", (s) => s.put(rec));
+const delSent  = (key) => tx("readwrite", (s) => s.delete(key));
+const allSent  = ()    => tx("readonly",  (s) => s.getAll());
+
+// ---------- episode ----------
+function verdictChip(v){
+  return v ? `<span class="verdict">${esc(v)}</span>` : "";
+}
+function renderEpisode(ep){
+  if(!ep){
+    $("episode").innerHTML = `<p class="empty">No episodes yet. One will appear after the next run.</p>`;
+    return;
+  }
+  currentEpisode = ep;
+  const audio = `../episodes/${encodeURIComponent(ep.audio || "")}`;
+  const secs = (ep.sections || []).map(s => {
+    // Only http(s) links become anchors. A javascript: or data: URL arriving
+    // through a source field would otherwise become a live link in the app.
+    const href = /^https?:\/\//i.test(s.primary_source || "") ? s.primary_source : "";
+    return `
+    <div class="seg">
+      <div class="seg-label">${esc(s.section)}${verdictChip(s.verdict)}</div>
+      <div class="seg-topic">${esc(s.topic)}</div>
+      ${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(href)}</a>` : ""}
+    </div>`;
+  }).join("");
+  $("episode").innerHTML = `
+    <h2>${esc(ep.title || ep.audio)}</h2>
+    <p class="date">${esc(ep.date)} · ${(ep.bytes/1e6).toFixed(1)} MB</p>
+    <audio controls preload="none" src="${audio}"></audio>
+    ${ep.rationale ? `<p class="why">${esc(ep.rationale)}</p>` : ""}
+    ${secs ? `<details><summary>Sources and verdicts</summary>${secs}</details>` : ""}`;
+}
+
+const configReady = fetch("../index.json", {cache:"no-cache"})
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(d => {
+    cfg = d;
+    $("show").textContent = d.show || "Brief";
+    renderEpisode((d.episodes || [])[0]);
+    if(!d.upload_url){
+      $("rec").disabled = true;
+      $("hint").textContent = "Upload endpoint not configured yet.";
+    }
+  })
+  .catch(() => {
+    $("episode").innerHTML = `<p class="empty">Couldn't load. If you're offline, the last version should still be here.</p>`;
+  });
+
+// ---------- the list ----------
+let pendingKeys = null;   // null = unknown (offline); Set = authoritative
+
+async function refreshPending(){
+  if(!cfg.upload_url) return;
+  try{
+    const r = await fetch(`${cfg.upload_url}/pending`, {cache:"no-store"});
+    if(!r.ok) return;
+    const d = await r.json();
+    pendingKeys = new Set(d.pending || []);
+  }catch(e){ pendingKeys = null; }
+}
+
+async function renderList(){
+  let rows = [];
+  try{ rows = (await allSent()) || []; }
+  catch(e){ $("list").innerHTML = `<p class="empty">Can't read local storage.</p>`; return; }
+
+  // Prune here rather than on a timer: the only moment staleness matters is
+  // when the list is about to be shown.
+  const cutoff = Date.now() - KEEP_MS;
+  const fresh = [];
+  for(const r of rows){
+    if(new Date(r.sentAt).getTime() < cutoff){ try{ await delSent(r.key); }catch(e){} }
+    else fresh.push(r);
+  }
+  fresh.sort((a,b) => new Date(b.sentAt) - new Date(a.sentAt));
+
+  if(!fresh.length){
+    $("list").innerHTML = `<p class="empty">No feedback yet.</p>`;
+    return;
+  }
+
+  $("list").innerHTML = fresh.map(r => {
+    // Presence in the inbox is the Mac's own signal that it hasn't read this
+    // yet. Unknown (offline) is shown as neither, rather than guessing.
+    const stillPending = pendingKeys === null ? null : pendingKeys.has(r.key);
+    const right = stillPending === false
+      ? `<span class="fb-chip">Read</span>`
+      : `<button class="fb-act" data-del="${esc(r.key)}">Delete</button>`;
+    return `
+    <div class="fb">
+      <button class="fb-play" data-play="${esc(r.key)}" aria-label="Play recording from ${esc(fmtWhen(r.sentAt))}">▶</button>
+      <div class="fb-main">
+        <div class="fb-when">${esc(fmtWhen(r.sentAt))} · ${esc(fmtDur(r.durationMs))}</div>
+        <div class="fb-ep">${esc(r.episode || "episode unknown")}</div>
+      </div>
+      ${right}
+    </div>`;
+  }).join("");
+}
+
+let playing = null;
+$("list").addEventListener("click", async (e) => {
+  const playKey = e.target.closest("[data-play]")?.dataset.play;
+  const delKey = e.target.closest("[data-del]")?.dataset.del;
+
+  if(playKey){
+    const rows = await allSent();
+    const rec = rows.find(r => r.key === playKey);
+    if(!rec || !rec.blob) return;
+    if(playing){ playing.pause(); URL.revokeObjectURL(playing.src); playing = null; }
+    playing = new Audio(URL.createObjectURL(rec.blob));
+    playing.play().catch(()=>{});
+    return;
+  }
+
+  if(delKey){
+    const btn = e.target.closest("[data-del]");
+    btn.disabled = true; btn.textContent = "…";
+    try{
+      const r = await fetch(`${cfg.upload_url}/${encodeURIComponent(delKey)}`, {method:"DELETE"});
+      const d = await r.json().catch(() => ({}));
+      if(r.ok || d.gone){
+        // Gone from the bucket either way. If the Mac got there first the
+        // recording still counts as sent, so keep the row and mark it read
+        // rather than pretending it never happened.
+        if(d.gone){
+          if(pendingKeys) pendingKeys.delete(delKey);
+          alert("Your Mac already collected this one. Remove it there instead.");
+        } else {
+          await delSent(delKey);
+        }
+      } else {
+        alert(d.message || "Couldn't delete it. Try again in a moment.");
+      }
+    }catch(err){
+      alert("Couldn't reach the endpoint. Try again when you have signal.");
+    }
+    await renderList();
+  }
+});
+
+// ---------- record: hold to talk ----------
+let media = null, stream = null, chunks = [], startedAt = 0, tick = null;
+let holding = false, ready = false, pending = null;
+
+function resetButton(){
+  $("rec").dataset.state = "idle";
+  $("rec").innerHTML = "Hold to<br>record";
+}
+
+async function beginHold(e){
+  e.preventDefault();
+  if(holding || $("rec").disabled) return;
+  holding = true; ready = false;
+  $("rec").dataset.state = "recording";
+  $("rec").innerHTML = "Recording";
+  $("hint").className = "hint";
+  $("hint").textContent = "Release to stop.";
+  $("review").className = "";
+
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(err){
+    holding = false; resetButton();
+    $("hint").className = "hint err";
+    $("hint").textContent = "Microphone blocked. Allow it in Settings, then try again.";
+    return;
+  }
+
+  // The permission prompt and the stream both take time. If the finger came up
+  // while we were waiting, there is nothing to record — bail rather than
+  // starting a recording the user already ended.
+  if(!holding){
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    return;
+  }
+
+  chunks = [];
+  media = new MediaRecorder(stream);
+  media.ondataavailable = (ev) => { if(ev.data.size) chunks.push(ev.data); };
+  media.onstop = finishRecording;
+  media.start();
+  ready = true;
+  startedAt = Date.now();
+  tick = setInterval(() => $("timer").textContent = fmtClock(Date.now()-startedAt), 100);
+}
+
+function endHold(){
+  if(!holding) return;
+  holding = false;
+  clearInterval(tick);
+  resetButton();
+  if(!ready){
+    // Released before the mic opened. Nothing was captured. On the very first
+    // hold this is the permission prompt eating the gesture, so say something
+    // that makes the next attempt obvious rather than blaming the hold length.
+    if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+    $("timer").textContent = "";
+    $("hint").textContent = "The microphone takes a moment to open. Hold again.";
+    return;
+  }
+  if(media && media.state !== "inactive") media.stop();
+}
+
+function finishRecording(){
+  const ms = Date.now() - startedAt;
+  if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  ready = false;
+
+  if(ms < MIN_MS || !chunks.length){
+    $("timer").textContent = "";
+    $("hint").textContent = "Too short. Hold it a little longer.";
+    return;
+  }
+
+  const blob = new Blob(chunks, {type: (media && media.mimeType) || "audio/mp4"});
+  pending = {blob, durationMs: ms, mime: blob.type.split(";")[0]};
+  $("preview").src = URL.createObjectURL(blob);
+  $("review-meta").textContent = currentEpisode
+    ? `${fmtDur(ms)} on "${currentEpisode.title || currentEpisode.audio}"`
+    : `${fmtDur(ms)}`;
+  $("review").className = "on";
+  $("hint").textContent = "Play it back, then send or discard.";
+  $("send").disabled = false;
+  $("discard").disabled = false;
+}
+
+$("rec").addEventListener("pointerdown", (e) => {
+  // Capture keeps pointerup coming to the button even if the finger slides off
+  // it mid-hold. It is an optimisation, not a requirement, and it throws on
+  // some browsers for a pointer they consider inactive — which would otherwise
+  // stop beginHold from ever running and leave a button that does nothing.
+  try{ $("rec").setPointerCapture(e.pointerId); }catch(err){}
+  beginHold(e);
+});
+$("rec").addEventListener("pointerup", endHold);
+$("rec").addEventListener("pointercancel", endHold);
+$("rec").addEventListener("contextmenu", (e) => e.preventDefault());
+
+$("discard").addEventListener("click", () => {
+  pending = null;
+  $("preview").removeAttribute("src");
+  $("review").className = "";
+  $("timer").textContent = "";
+  $("hint").className = "hint";
+  $("hint").textContent = "Discarded. Press and hold to record again.";
+});
+
+$("send").addEventListener("click", async () => {
+  if(!pending) return;
+  $("send").disabled = true; $("discard").disabled = true;
+  $("hint").className = "hint";
+  $("hint").textContent = "Sending…";
+
+  const epTitle = currentEpisode ? (currentEpisode.title || currentEpisode.audio) : "";
+  const url = cfg.upload_url + (epTitle ? `?ep=${encodeURIComponent(epTitle)}` : "");
+  try{
+    const res = await fetch(url, {
+      method:"POST",
+      headers:{"Content-Type": pending.mime},
+      body: pending.blob,
+    });
+    const out = await res.json().catch(() => ({}));
+    if(!res.ok || !out.key){
+      $("hint").className = "hint err";
+      $("hint").textContent = `Not sent: ${out.message || res.status}`;
+      $("send").disabled = false; $("discard").disabled = false;
+      return;
+    }
+    await putSent({
+      key: out.key,
+      sentAt: new Date().toISOString(),
+      episode: epTitle,
+      durationMs: pending.durationMs,
+      blob: pending.blob,
+    });
+    if(pendingKeys) pendingKeys.add(out.key);
+    pending = null;
+    $("preview").removeAttribute("src");
+    $("review").className = "";
+    $("timer").textContent = "";
+    $("hint").className = "hint ok";
+    $("hint").textContent = "Sent. It'll be read on the next run.";
+    await renderList();
+  }catch(e){
+    $("hint").className = "hint err";
+    $("hint").textContent = "Couldn't reach the endpoint — no signal? Try again in a moment.";
+    $("send").disabled = false; $("discard").disabled = false;
+  }
+});
+
+// Draw the list from local storage first — it needs no network and works
+// offline — then ask the endpoint which recordings are still uncollected and
+// redraw. The wait on configReady is load-bearing: cfg.upload_url arrives from
+// index.json, and without it refreshPending() bailed on an empty endpoint and
+// left every row looking deletable, including ones the Mac had already read.
+renderList()
+  .then(() => configReady)
+  .then(refreshPending)
+  .then(renderList);
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

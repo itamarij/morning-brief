@@ -1,0 +1,15 @@
+# Deploy:  cd deploy && npx wrangler deploy
+#
+# The R2 binding is what lets this Worker write to the bucket without any
+# credential living on the phone or in the app. `binding = "BUCKET"` is the name
+# the code uses (env.BUCKET); bucket_name is the real bucket.
+name = "CHANGEME-feedback"        # your Worker name
+main = "worker.js"
+compatibility_date = "2026-09-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "CHANGEME-episodes" # your R2 bucket
+
+[observability]
+enabled = true
