@@ -1,4 +1,4 @@
-# Personal Profile Podcast
+# Morning Brief
 
 A daily podcast that writes and records itself, generated entirely on your own machine.
 
@@ -64,8 +64,8 @@ Default models, all set in `engine/config.py`:
 ## Setup
 
 ```bash
-git clone <your fork> personal-profile-podcast
-cd personal-profile-podcast
+git clone <your fork> morning-brief
+cd morning-brief
 
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
